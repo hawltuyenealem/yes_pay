@@ -1,0 +1,6 @@
+-- Migration 001: Schema Migrations Tracking Table
+CREATE TABLE IF NOT EXISTS schema_migrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  applied_at INTEGER NOT NULL
+);

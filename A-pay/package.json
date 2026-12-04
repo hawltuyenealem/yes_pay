@@ -1,0 +1,58 @@
+{
+  "name": "yes-pay-ethiopia-integration",
+  "version": "1.0.0",
+  "description": "Ethiopian Payment Integration (Telebirr & CBE Birr) using Yes Pay Gateway & API architecture",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "concurrently -k \"tsx watch src/server.ts\" \"vite --config web/vite.config.ts\"",
+    "dev:server": "tsx watch src/server.ts",
+    "dev:games": "vite --config games-web/vite.config.ts",
+    "build:games": "vite build --config games-web/vite.config.ts",
+    "build": "tsc && tsc -p web/tsconfig.json --noEmit && vite build --config web/vite.config.ts && vite build --config games-web/vite.config.ts",
+    "start": "node dist/server.js",
+    "test": "tsx test/signature.test.ts && tsx test/database.test.ts && tsx test/merchant-portal.test.ts && tsx test/admin-approval-telebirr.test.ts && tsx test/v1-betting-swagger.test.ts && tsx test/games.test.ts",
+    "db:migrate": "tsx src/db/cli.ts migrate",
+    "db:status": "tsx src/db/cli.ts status",
+    "db:seed": "tsx src/db/cli.ts seed",
+    "db:seed:games": "tsx scripts/seed-games-demo.ts",
+    "db:clean:sandbox": "tsx scripts/clean-sandbox-data.ts",
+    "db:reset": "tsx src/db/cli.ts reset"
+  },
+  "keywords": [
+    "yes-pay",
+    "ethiopia",
+    "telebirr",
+    "cbebirr",
+    "payment-gateway",
+    "etb"
+  ],
+  "author": "Yes Pay Ethiopia Integration",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "lucide-react": "^0.468.0",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.5",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.5"
+  }
+}

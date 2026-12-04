@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yes Pay Ethiopia | Enterprise Telebirr &amp; CBE Birr Payment Gateway</title>
+  <meta name="description" content="Enterprise payment integration connecting Telebirr, CBE Birr, and ETB mobile rails with instant settlement, direct H2H API, and cryptographic postbacks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Main Executive Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <a href="#" class="brand-logo" aria-label="Yes Pay Ethiopia Home">
+          <svg width="138" height="34" viewBox="0 0 160 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="2" y="2" width="36" height="36" rx="10" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-width="2.5"/>
+            <path d="M12 12L20 21V28" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M28 12L20 21" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="28" cy="24" r="2.5" fill="#10B981" />
+            <text x="48" y="27" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-weight="800" font-size="20" fill="#FFFFFF" letter-spacing="0.5">YES <tspan fill="#10B981">PAY</tspan></text>
+          </svg>
+        </a>
+        <div class="brand-status-chip" title="Gateway operating status">
+          <span class="status-pulse-dot"></span>
+          <span id="system-mode-pill">Sandbox Active</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="nav-links" id="main-nav">
+        <!-- Public Tabs (Always accessible) -->
+        <button type="button" class="nav-btn active" data-tab="checkout-direct">Direct Checkout</button>
+        <button type="button" class="nav-btn" data-tab="checkout-hosted">Hosted Gateway</button>
+        <button type="button" class="nav-btn" data-tab="api-specs">API Reference</button>
+
+        <!-- Merchant-Only Tabs (Strictly hidden unless authenticated) -->
+        <span class="nav-separator merchant-only hidden"></span>
+        <button type="button" class="nav-btn merchant-only hidden" data-tab="transactions">
+          Transactions <span class="counter-badge" id="tx-count">0</span>
+        </button>
+        <button type="button" class="nav-btn merchant-only hidden" data-tab="settings">Settings</button>
+        <button type="button" class="nav-btn merchant-only hidden" data-tab="payouts">Payouts</button>
+        <button type="button" class="nav-btn merchant-only hidden" data-tab="webhooks">
+          Webhooks <span class="counter-badge" id="webhook-count">0</span>
+        </button>
+        <!-- System Owner (Admin) Only Tab -->
+        <button type="button" class="nav-btn admin-only hidden" data-tab="merchants">
+          👑 Merchants <span class="counter-badge" id="merchants-count">0</span>
+        </button>
+      </nav>
+
+      <!-- Header Actions: Auth State -->
+      <div class="header-actions">
+        <!-- Guest View: Merchant Login -->
+        <div id="auth-guest-box">
+          <button type="button" class="btn btn-signin" id="btn-open-login">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Merchant Portal</span>
+          </button>
+        </div>
+
+        <!-- Authenticated Merchant View -->
+        <div id="auth-user-box" class="hidden">
+          <div class="user-pill">
+            <div class="user-avatar" id="nav-user-avatar">AB</div>
+            <div class="user-info-text">
+              <span class="user-name" id="nav-user-name">admin</span>
+              <span class="user-merchant" id="nav-user-merchant">Addis Digital</span>
+            </div>
+            <button type="button" class="btn-logout" id="btn-logout" title="Sign out of merchant portal" aria-label="Sign out">
+              <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Merchant Pulse & Metrics Bar (STRICTLY MERCHANT ONLY: Hidden unless authenticated) -->
+  <section class="merchant-pulse-bar merchant-only hidden" id="merchant-pulse-bar">
+    <div class="container">
+      <div class="pulse-inner">
+        <div class="pulse-title-area">
+          <span class="pulse-badge" id="pulse-badge-role">MERCHANT PULSE</span>
+          <span class="pulse-subtitle" id="pulse-subtitle-text">Live Ledger Analytics</span>
+        </div>
+
+        <div class="pulse-kpis">
+          <div class="kpi-item">
+            <span class="kpi-label">Processed Volume</span>
+            <span class="kpi-value highlight" id="pulse-total-volume">0 ETB</span>
+          </div>
+          <div class="kpi-divider"></div>
+          <div class="kpi-item">
+            <span class="kpi-label">Total Transactions</span>
+            <span class="kpi-value" id="pulse-total-count">0</span>
+          </div>
+          <div class="kpi-divider"></div>
+          <div class="kpi-item">
+            <span class="kpi-label">Success Rate</span>
+            <span class="kpi-value success" id="pulse-success-rate">100%</span>
+          </div>
+          <div class="kpi-divider admin-only hidden"></div>
+          <div class="kpi-item admin-only hidden">
+            <span class="kpi-label">Active Stores</span>
+            <span class="kpi-value highlight" id="pulse-active-merchants">0</span>
+          </div>
+        </div>
+
+        <div class="pulse-receivers">
+          <div class="receiver-chip telebirr" title="Active Telebirr receiver phone for incoming customer payments">
+            <span class="chip-brand">Telebirr:</span>
+            <code id="pulse-tb-receiver">251912846672</code>
+          </div>
+          <div class="receiver-chip cbebirr" title="Active CBE Birr merchant wallet number & USSD code">
+            <span class="chip-brand">CBE Birr:</span>
+            <code id="pulse-cbe-receiver">251912846672</code>
+            <span class="chip-ussd" id="pulse-cbe-ussd">(*847#)</span>
+          </div>
+          <button type="button" class="btn-pulse-action" id="btn-pulse-settings">
+            ⚙️ Configure
+          </button>
+          <button type="button" class="btn-pulse-action admin-only hidden" id="btn-pulse-merchants">
+            👑 Manage Stores
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Work Area -->
+  <main class="container main-content">
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: Direct API Checkout (H2H) - Public Customer Checkout Flow           -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel active" id="tab-checkout-direct">
+      <div class="panel-header">
+        <div>
+          <span class="panel-tag">Direct API (Host-to-Host)</span>
+          <h2>Customer Payment Checkout Demo</h2>
+          <p class="panel-subtitle">Simulates how your customer initiates a deposit from your website or app. Customer enters their phone number and completes payment via Telebirr or CBE Birr.</p>
+        </div>
+        <div class="pill-code">POST /Remotes/create-deposit</div>
+      </div>
+
+      <!-- Supported Ethiopian Rails Bar -->
+      <div class="checkout-rails-bar">
+        <div class="rail-chip-item telebirr">
+          <span class="rail-logo tb">TB</span>
+          <div class="rail-text">
+            <strong>Telebirr Fast P2P</strong>
+            <span>Direct MSISDN Push &bull; <code>telebirr_fast_p2p</code></span>
+          </div>
+          <span class="rail-status-pill online">Active</span>
+        </div>
+        <div class="rail-chip-item cbebirr">
+          <span class="rail-logo cbe">CBE</span>
+          <div class="rail-text">
+            <strong>CBE Birr P2P</strong>
+            <span>USSD (*847#) &amp; QR Pay &bull; <code>cbebirr_p2p</code></span>
+          </div>
+          <span class="rail-status-pill online">Active</span>
+        </div>
+        <div class="rail-chip-item etb">
+          <span class="rail-logo etb">ETB</span>
+          <div class="rail-text">
+            <strong>ETB Fast Rails</strong>
+            <span>Direct Commercial Settlement &bull; <code>etb_fast</code></span>
+          </div>
+          <span class="rail-status-pill online">Active</span>
+        </div>
+      </div>
+
+      <div class="checkout-grid">
+        <!-- Form Column -->
+        <div class="checkout-form-card">
+          <div class="card-section-header">
+            <h3>Payment Details</h3>
+            <span class="secure-badge">🔒 256-bit Encrypted</span>
+          </div>
+
+          <form id="direct-deposit-form">
+            <!-- 1. Select Payment Rail -->
+            <div class="form-group">
+              <label class="form-label">Payment Method</label>
+              <div class="method-selector-grid">
+                <label class="method-option selected" data-method="telebirr_fast_p2p">
+                  <input type="radio" name="payment_system" value="telebirr_fast_p2p" checked />
+                  <div class="method-badge-icon telebirr">TB</div>
+                  <div class="method-details">
+                    <span class="method-title">Telebirr</span>
+                    <span class="method-sub">Instant mobile money transfer</span>
+                  </div>
+                </label>
+
+                <label class="method-option" data-method="cbebirr_p2p">
+                  <input type="radio" name="payment_system" value="cbebirr_p2p" />
+                  <div class="method-badge-icon cbebirr">CBE</div>
+                  <div class="method-details">
+                    <span class="method-title">CBE Birr</span>
+                    <span class="method-sub">USSD (*847#) or CBE app QR</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Select / Enter Amount -->
+            <div class="form-group">
+              <label class="form-label" for="deposit-amount">Amount in Ethiopian Birr (ETB)</label>
+              <div class="amount-presets">
+                <button type="button" class="btn-preset" data-amount="50">50 ETB</button>
+                <button type="button" class="btn-preset" data-amount="100">100 ETB</button>
+                <button type="button" class="btn-preset active" data-amount="250">250 ETB</button>
+                <button type="button" class="btn-preset" data-amount="500">500 ETB</button>
+                <button type="button" class="btn-preset" data-amount="1000">1,000 ETB</button>
+              </div>
+              <div class="input-with-affix">
+                <input type="number" id="deposit-amount" name="amount" value="250" min="10" max="100000" step="1" required class="form-input" inputmode="numeric" />
+                <span class="affix">ETB</span>
+              </div>
+              <span class="input-hint">Min: 10 ETB &bull; Max: 100,000 ETB &bull; Zero Decimals</span>
+            </div>
+
+            <!-- 3. Customer Ethiopian Phone Number -->
+            <div class="form-group">
+              <label class="form-label" for="deposit-phone">Customer Mobile Number</label>
+              <div class="input-with-affix">
+                <span class="prefix-flag">🇪🇹 +251</span>
+                <input type="tel" id="deposit-phone" name="phone_number" value="" placeholder="912 345 678" required class="form-input" inputmode="tel" autocomplete="tel-national" />
+              </div>
+              <span class="input-hint" id="phone-validation-hint">Ethiopian mobile format (e.g. 0912345678 or 912345678)</span>
+            </div>
+
+            <!-- 4. Submit Button -->
+            <button type="submit" class="btn btn-primary btn-block" id="btn-submit-deposit">
+              <span class="btn-text">Pay 250 ETB</span>
+              <span class="btn-spinner hidden"></span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Result / Payment Instructions Card -->
+        <div class="checkout-result-card" id="deposit-result-container">
+          <div class="result-placeholder" id="deposit-placeholder">
+            <div class="placeholder-icon">
+              <svg width="44" height="44" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h3>Payment Terminal Standby</h3>
+            <p>Select your preferred Ethiopian mobile payment method and submit to generate transfer instructions, USSD dialing codes, or CBE Birr QR payload.</p>
+          </div>
+
+          <!-- Dynamic Active Transaction Box -->
+          <div class="active-transaction-box hidden" id="deposit-active-box">
+            <div class="tx-header">
+              <div class="tx-status-pill pending" id="tx-status-badge">
+                <span class="status-pulse-dot"></span>
+                Pending Payment
+              </div>
+              <div class="tx-order-id">Order ID: <code id="tx-order-id-val">-</code></div>
+            </div>
+
+            <div class="tx-amount-display">
+              <div class="amount-wrap">
+                <span class="tx-amount-number" id="tx-amount-val">250</span>
+                <span class="tx-currency">ETB</span>
+              </div>
+              <span class="tx-method-pill" id="tx-method-val">telebirr_fast_p2p</span>
+            </div>
+
+            <!-- QR Code Section (for CBE Birr) -->
+            <div class="tx-qr-section" id="tx-qr-wrapper">
+              <div class="qr-canvas-container">
+                <img id="tx-qr-image" src="" alt="Payment QR Code" />
+              </div>
+              <span class="qr-label">Scan with your CBE Mobile App</span>
+            </div>
+
+            <!-- Instructions Box -->
+            <div class="tx-instruction-box">
+              <div class="instruction-title">Payment Instructions</div>
+              <p class="instruction-text" id="tx-instructions-text"></p>
+
+              <div class="action-buttons-row" id="tx-action-buttons">
+                <a href="#" class="btn btn-ussd" id="btn-launch-ussd" target="_blank">
+                  📞 Dial <strong id="ussd-code-display">*847#</strong>
+                </a>
+              </div>
+            </div>
+
+            <!-- Developer Sandbox Simulator: ONLY visible to logged-in merchants -->
+            <div class="tx-simulator-bar merchant-only hidden">
+              <div class="sim-label">
+                <span>Developer Sandbox Simulation:</span>
+                <small>Simulate customer completing or cancelling payment</small>
+              </div>
+              <div class="sim-actions">
+                <button type="button" class="btn btn-sm btn-success" id="btn-sim-success">Simulate Success</button>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-sim-fail">Simulate Failed</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: Hosted Payment Gateway - Public Payment Gateway Experience          -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-checkout-hosted">
+      <div class="panel-header">
+        <div>
+          <span class="panel-tag">Hosted Gateway</span>
+          <h2>Yes Pay Hosted Payment Gateway Page</h2>
+          <p class="panel-subtitle">Redirect customers to Yes Pay's branded secure checkout window with customizable amount presets and automatic return URL callbacks.</p>
+        </div>
+        <div class="pill-code">POST /Remotes/create-payment-page</div>
+      </div>
+
+      <div class="checkout-grid">
+        <div class="checkout-form-card">
+          <div class="card-section-header">
+            <h3>Gateway Parameters</h3>
+            <span class="secure-badge">Branded Checkout</span>
+          </div>
+
+          <form id="hosted-page-form">
+            <div class="form-group">
+              <label class="form-label">Active Rails in Hosted Window</label>
+              <div class="checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" name="hosted_systems" value="telebirr_fast_p2p" checked />
+                  <span>Telebirr (<code>telebirr_fast_p2p</code>)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="hosted_systems" value="cbebirr_p2p" checked />
+                  <span>CBE Birr (<code>cbebirr_p2p</code>)</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" name="hosted_systems" value="etb_fast" checked />
+                  <span>ETB Bank Transfer (<code>etb_fast</code>)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Amount Buttons Preset (ETB)</label>
+              <input type="text" id="hosted-buttons" class="form-input" value="50, 100, 200, 500, 1000" placeholder="50, 100, 200, 500, 1000" />
+              <span class="input-hint">Renders fast selection pills inside the Yes Pay payment page</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Checkout Language</label>
+              <select id="hosted-language" class="form-select">
+                <option value="EN">English (EN)</option>
+                <option value="AM">Amharic (AM)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Return URL</label>
+              <input type="url" id="hosted-return-url" class="form-input" value="http://localhost:3000/?status=return" />
+              <span class="input-hint">Yes Pay appends <code>?status=Created</code>, <code>Fail</code>, or <code>Cancel</code></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="btn-submit-hosted">
+              Generate Hosted Gateway Link
+            </button>
+          </form>
+        </div>
+
+        <div class="checkout-result-card" id="hosted-result-container">
+          <div class="result-placeholder" id="hosted-placeholder">
+            <div class="placeholder-icon">
+              <svg width="44" height="44" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </div>
+            <h3>Gateway Link Standby</h3>
+            <p>Generate a hosted checkout link to inspect the secure URL redirect and callback workflows.</p>
+          </div>
+
+          <div class="active-transaction-box hidden" id="hosted-active-box">
+            <div class="tx-header">
+              <div class="tx-status-pill ready">Link Ready</div>
+              <div class="tx-order-id">Order ID: <code id="hosted-order-id-val">-</code></div>
+            </div>
+
+            <div class="hosted-link-box">
+              <label class="form-label">Secure Checkout URL</label>
+              <div class="input-with-affix">
+                <input type="text" readonly id="hosted-url-display" class="form-input code-font" />
+                <button type="button" class="btn-copy" id="btn-copy-hosted-url">Copy</button>
+              </div>
+            </div>
+
+            <div class="hosted-actions">
+              <a href="#" target="_blank" id="btn-open-hosted" class="btn btn-primary btn-block">
+                Open Yes Pay Hosted Page ↗
+              </a>
+            </div>
+
+            <!-- Merchant Sandbox Return Simulation: ONLY visible to logged-in merchants -->
+            <div class="hosted-return-simulation merchant-only hidden">
+              <div class="sim-label">Simulate Customer Redirect Callbacks:</div>
+              <div class="sim-actions">
+                <button type="button" class="btn btn-sm btn-outline" onclick="window.simulateReturn('Created')">Return: Created</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="window.simulateReturn('Cancel')">Return: Cancel</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="window.simulateReturn('Fail')">Return: Fail</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: Transactions Management Ledger - PRIVATE / MERCHANT ONLY            -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-transactions">
+      <!-- Unauthenticated Security Gate (Displayed if not logged in) -->
+      <div class="auth-gate-card" id="gate-transactions">
+        <div class="gate-icon">🔒</div>
+        <h2>Merchant Authentication Required</h2>
+        <p>The transaction ledger contains customer phone numbers, internal order IDs, and real-time payment states. Sign in to your merchant account to access this data.</p>
+        <button type="button" class="btn btn-primary btn-open-login-trigger">
+          Sign In as Merchant
+        </button>
+      </div>
+
+      <!-- Authenticated Content -->
+      <div class="merchant-content-wrap hidden" id="content-transactions">
+        <div class="panel-header">
+          <div>
+            <span class="panel-tag">Merchant Portal</span>
+            <h2>Transactions &amp; Order Ledger</h2>
+            <p class="panel-subtitle">Real-time ledger of all deposits, payouts, and hosted checkouts across Telebirr and CBE Birr rails.</p>
+          </div>
+          <div class="panel-actions">
+            <a href="/api/transactions/export/csv" class="btn btn-outline-sm" id="btn-export-csv" download>
+              📥 Export CSV
+            </a>
+            <button type="button" class="btn btn-outline-sm" id="btn-refresh-tx">
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Toolbar -->
+        <div class="ledger-filter-card">
+          <div class="filter-row">
+            <div class="search-box">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="tx-search-input" placeholder="Search Order ID, Phone, Customer..." class="form-input search-input" />
+            </div>
+
+            <div class="filter-group">
+              <select id="tx-filter-status" class="form-select">
+                <option value="All">All Statuses</option>
+                <option value="Success">Success (Completed)</option>
+                <option value="Pending">Pending</option>
+                <option value="Failed">Failed / Rejected</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <select id="tx-filter-system" class="form-select">
+                <option value="All">All Rails</option>
+                <option value="telebirr">Telebirr (telebirr_fast_p2p)</option>
+                <option value="cbebirr">CBE Birr (cbebirr_p2p)</option>
+                <option value="etb">ETB Rails</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <select id="tx-filter-type" class="form-select">
+                <option value="All">All Types</option>
+                <option value="deposit">Deposits (H2H)</option>
+                <option value="withdrawal">Payouts</option>
+                <option value="hosted">Hosted Gateway</option>
+              </select>
+            </div>
+
+            <!-- Admin Only: Filter by specific merchant store -->
+            <div class="filter-group admin-only hidden" id="filter-group-merchant">
+              <select id="tx-filter-merchant" class="form-select">
+                <option value="All">All Stores (Platform View)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ledger Table -->
+        <div class="ledger-table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="tx-data-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th class="col-merchant admin-only hidden">Merchant Store</th>
+                  <th>Type</th>
+                  <th>Payment Rail</th>
+                  <th>Amount</th>
+                  <th>Customer Phone</th>
+                  <th>Receiver Phone / Wallet</th>
+                  <th>Status</th>
+                  <th>Created At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body">
+                <tr>
+                  <td colspan="10" class="table-empty">Loading transaction ledger...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="tx-ledger-count">Showing 0 transactions</span>
+            <span class="table-hint">Click "View Details" on any record to inspect payload, QR codes, and cryptographic signatures.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 4: Merchant Settings & Receiver Config - PRIVATE / MERCHANT ONLY       -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-settings">
+      <!-- Unauthenticated Security Gate -->
+      <div class="auth-gate-card" id="gate-settings">
+        <div class="gate-icon">🔐</div>
+        <h2>Merchant Settings Protected</h2>
+        <p>Configuring destination receiver phone numbers, secret API keys, and USSD dial strings requires merchant administrator privileges.</p>
+        <button type="button" class="btn btn-primary btn-open-login-trigger">
+          Sign In to Configure Settings
+        </button>
+      </div>
+
+      <!-- Authenticated Content -->
+      <div class="merchant-content-wrap hidden" id="content-settings">
+        <div class="panel-header">
+          <div>
+            <span class="panel-tag">Merchant Admin</span>
+            <h2>Ethiopian Receiver Configuration &amp; API Keys</h2>
+            <p class="panel-subtitle">Update receiving phone numbers, CBE Birr wallet identifiers, USSD dial codes, and Yes Pay credentials. Changes persist to SQLite instantly.</p>
+          </div>
+          <div class="pill-code">PUT /api/settings</div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card">
+            <form id="merchant-settings-form">
+              <!-- Section 1 -->
+              <div class="settings-section">
+                <div class="section-title">
+                  <span class="section-badge">1</span>
+                  <h3>Ethiopian Mobile Money Receiver Wallets</h3>
+                </div>
+                <p class="section-desc">Destination receiver accounts presented to customers during checkout for direct P2P transfers.</p>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-telebirr-phone">Telebirr Merchant Receiver Phone</label>
+                  <div class="input-with-affix">
+                    <span class="prefix-flag">🇪🇹</span>
+                    <input type="text" id="setting-telebirr-phone" name="telebirr_receiver_phone" value="251912846672" placeholder="251912846672" required class="form-input" />
+                  </div>
+                  <span class="input-hint">The merchant Telebirr number customers transfer funds to (format <code>^2519[0-9]{8}$</code>).</span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-cbebirr-phone">CBE Birr Merchant Wallet Number</label>
+                  <div class="input-with-affix">
+                    <span class="prefix-flag">🏦</span>
+                    <input type="text" id="setting-cbebirr-phone" name="cbebirr_receiver_phone" value="251912846672" placeholder="251912846672" required class="form-input" />
+                  </div>
+                  <span class="input-hint">CBE Birr receiving phone in international format (e.g. <code>251912846672</code>).</span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-cbebirr-ussd">CBE Birr USSD Dial Code</label>
+                  <div class="input-with-affix">
+                    <span class="prefix-flag">📞</span>
+                    <input type="text" id="setting-cbebirr-ussd" name="cbebirr_ussd_code" value="*847#" placeholder="*847#" required class="form-input" />
+                  </div>
+                  <span class="input-hint">Official USSD service string dialed by Ethiopian customers to confirm CBE payment (default <code>*847#</code>).</span>
+                </div>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <!-- Section 2 -->
+              <div class="settings-section">
+                <div class="section-title">
+                  <span class="section-badge">2</span>
+                  <h3>Yes Pay Gateway API Credentials</h3>
+                </div>
+                <p class="section-desc">Issued from your merchant console at <a href="https://a-pay.one" target="_blank" class="link-accent">a-pay.one</a>.</p>
+
+                <div class="settings-two-col">
+                  <div class="form-group">
+                    <label class="form-label" for="setting-project-id">Project ID</label>
+                    <input type="number" id="setting-project-id" name="project_id" value="10842" required class="form-input" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="setting-access-key">Access Key</label>
+                    <input type="text" id="setting-access-key" name="access_key" value="mrOYReXJphqo7lkL" required class="form-input" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-api-key">API Key (Bearer Token)</label>
+                  <input type="password" id="setting-api-key" name="api_key" value="test_apikey_ethiopia_88726" required class="form-input" autocomplete="off" />
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-private-key">Private Key (Signature Secret)</label>
+                  <input type="password" id="setting-private-key" name="private_key" value="sec_key_sample_7493a8e91" required class="form-input" autocomplete="off" />
+                  <span class="input-hint">Used for <code>sha1($access_key . $private_key . md5(json_encode($transactions)))</code>.</span>
+                </div>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <!-- Section 3 -->
+              <div class="settings-section">
+                <div class="section-title">
+                  <span class="section-badge">3</span>
+                  <h3>Postbacks &amp; Environment</h3>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="setting-webhook-url">Postback Webhook URL</label>
+                  <input type="url" id="setting-webhook-url" name="webhook_url" value="http://localhost:3000/api/webhook/postback" required class="form-input" />
+                  <span class="input-hint">Callback URL where Yes Pay posts signed status notifications.</span>
+                </div>
+
+                <div class="toggle-control-group">
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="setting-use-mock-sandbox" name="use_mock_sandbox" checked />
+                    <span class="toggle-slider"></span>
+                  </label>
+                  <div class="toggle-label">
+                    <strong>Enable Local Mock Sandbox Emulator</strong>
+                    <span>Simulate Ethiopian rails locally without live merchant funds.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-save-settings">
+                  <span class="btn-text">Save Settings</span>
+                  <span class="btn-spinner hidden"></span>
+                </button>
+                <button type="button" class="btn btn-outline-sm" id="btn-reset-settings">
+                  Reset Defaults
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Active Preview Card -->
+          <div class="settings-preview-card">
+            <div class="preview-card-header">
+              <span class="preview-badge">Live System State</span>
+              <h3>Active Ethiopian Receivers</h3>
+              <p>Values currently injected into live checkout displays and QR payloads:</p>
+            </div>
+
+            <div class="receiver-preview-box">
+              <div class="preview-rail-card">
+                <div class="preview-rail-top">
+                  <span class="rail-tag telebirr">Telebirr P2P</span>
+                  <span class="status-indicator active">Online</span>
+                </div>
+                <div class="preview-rail-number" id="preview-display-telebirr">251912846672</div>
+                <div class="preview-rail-instructions">
+                  Customer transfers to this phone number via Telebirr mobile app or <code>*127#</code>.
+                </div>
+              </div>
+
+              <div class="preview-rail-card">
+                <div class="preview-rail-top">
+                  <span class="rail-tag cbebirr">CBE Birr P2P</span>
+                  <span class="status-indicator active">Online</span>
+                </div>
+                <div class="preview-rail-number" id="preview-display-cbebirr">251912846672</div>
+                <div class="preview-rail-instructions">
+                  Merchant wallet for CBE Birr. Dial string: <code id="preview-display-ussd">*847#</code> or scan CBE app QR.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 5: Automated Payouts - PRIVATE / MERCHANT ONLY                         -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-payouts">
+      <!-- Unauthenticated Security Gate -->
+      <div class="auth-gate-card" id="gate-payouts">
+        <div class="gate-icon">💳</div>
+        <h2>Merchant Payout Portal Protected</h2>
+        <p>Disbursing funds to customer wallets or initiating bank withdrawals requires merchant login.</p>
+        <button type="button" class="btn btn-primary btn-open-login-trigger">
+          Sign In to Send Payouts
+        </button>
+      </div>
+
+      <!-- Authenticated Content -->
+      <div class="merchant-content-wrap hidden" id="content-payouts">
+        <div class="panel-header">
+          <div>
+            <span class="panel-tag">Merchant Disbursements</span>
+            <h2>Automated Payouts to Ethiopian Wallets</h2>
+            <p class="panel-subtitle">Send payouts directly back to Telebirr and CBE Birr wallets from merchant balance.</p>
+          </div>
+          <div class="pill-code">POST /Remotes/create-withdrawal</div>
+        </div>
+
+        <div class="checkout-grid">
+          <div class="checkout-form-card">
+            <form id="payout-form">
+              <div class="form-group">
+                <label class="form-label">Recipient Wallet System</label>
+                <div class="method-selector-grid">
+                  <label class="method-option selected" data-payout-method="telebirr_fast_p2p">
+                    <input type="radio" name="payout_system" value="telebirr_fast_p2p" checked />
+                    <div class="method-badge-icon telebirr">TB</div>
+                    <div class="method-details">
+                      <span class="method-title">Telebirr Payout</span>
+                      <span class="method-sub">Instant mobile money credit</span>
+                    </div>
+                  </label>
+
+                  <label class="method-option" data-payout-method="cbebirr_p2p">
+                    <input type="radio" name="payout_system" value="cbebirr_p2p" />
+                    <div class="method-badge-icon cbebirr">CBE</div>
+                    <div class="method-details">
+                      <span class="method-title">CBE Birr Payout</span>
+                      <span class="method-sub">Instant CBE account credit</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="payout-amount">Payout Amount (ETB)</label>
+                <div class="input-with-affix">
+                  <input type="number" id="payout-amount" name="amount" value="500" min="10" step="1" required class="form-input" />
+                  <span class="affix">ETB</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="payout-phone">Recipient Phone Number (2519XXXXXXXX)</label>
+                <div class="input-with-affix">
+                  <span class="prefix-flag">🇪🇹 +251</span>
+                  <input type="tel" id="payout-phone" name="phone_number" value="0987654321" placeholder="0987654321" required class="form-input" />
+                </div>
+                <span class="input-hint">Must match ^2519[0-9]{8}$</span>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="btn-submit-payout">
+                Send Instant Payout (500 ETB)
+              </button>
+            </form>
+          </div>
+
+          <div class="checkout-result-card" id="payout-result-container">
+            <div class="result-placeholder" id="payout-placeholder">
+              <div class="placeholder-icon">
+                <svg width="44" height="44" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <h3>Payout Standby</h3>
+              <p>Submit a payout request to monitor the withdrawal order and signed postback delivery.</p>
+            </div>
+
+            <div class="active-transaction-box hidden" id="payout-active-box">
+              <div class="tx-header">
+                <div class="tx-status-pill pending" id="payout-status-badge">Processing</div>
+                <div class="tx-order-id">Payout Order: <code id="payout-order-id-val">-</code></div>
+              </div>
+
+              <div class="tx-amount-display">
+                <span class="tx-amount-number" id="payout-amount-val">500</span>
+                <span class="tx-currency">ETB</span>
+                <span class="tx-method-pill" id="payout-method-val">telebirr_fast_p2p</span>
+              </div>
+
+              <div class="tx-instruction-box">
+                <div class="instruction-title">Recipient Phone:</div>
+                <p class="instruction-text" id="payout-recipient-val">-</p>
+              </div>
+
+              <!-- Payout Simulation: Visible only to authenticated merchants -->
+              <div class="tx-simulator-bar">
+                <div class="sim-label">Simulate Bank Settlement:</div>
+                <div class="sim-actions">
+                  <button type="button" class="btn btn-sm btn-success" id="btn-sim-payout-success">Simulate Completed</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="btn-sim-payout-fail">Simulate Failed</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 6: Postback Webhook Inspector - PRIVATE / MERCHANT ONLY                -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-webhooks">
+      <!-- Unauthenticated Security Gate -->
+      <div class="auth-gate-card" id="gate-webhooks">
+        <div class="gate-icon">📡</div>
+        <h2>Webhook Audit Feed Protected</h2>
+        <p>Cryptographic postback streams and payload inspection are restricted to authenticated merchant administrators.</p>
+        <button type="button" class="btn btn-primary btn-open-login-trigger">
+          Sign In to Inspect Webhooks
+        </button>
+      </div>
+
+      <!-- Authenticated Content -->
+      <div class="merchant-content-wrap hidden" id="content-webhooks">
+        <div class="panel-header">
+          <div>
+            <span class="panel-tag">Developer Audit</span>
+            <h2>Postback Webhook Inspector &amp; Signature Verification</h2>
+            <p class="panel-subtitle">Live stream of incoming postbacks. Validates <code>sha1(access_key + private_key + md5(transactions))</code> and responds with <code>{"status":"OK"}</code>.</p>
+          </div>
+          <div class="endpoint-display">
+            <span>Listener: </span>
+            <code id="display-webhook-endpoint">http://localhost:3000/api/webhook/postback</code>
+          </div>
+        </div>
+
+        <div class="webhooks-container">
+          <div class="webhook-list" id="webhook-feed">
+            <div class="empty-state">
+              <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p>No postbacks received yet. Create a transaction and complete payment to inspect incoming signed payloads.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 6.5: Merchants Management - STRICTLY ADMIN (SYSTEM OWNER) ONLY        -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-merchants">
+      <!-- Unauthenticated Security Gate -->
+      <div class="auth-gate-card" id="gate-merchants">
+        <div class="gate-icon">👑</div>
+        <h2>System Owner (Admin) Required</h2>
+        <p>Merchant partner administration, store onboarding, and API credential management are restricted to the Yes Pay System Owner.</p>
+        <button type="button" class="btn btn-primary btn-open-login-trigger">
+          Sign In as System Owner
+        </button>
+      </div>
+
+      <!-- Authenticated Content -->
+      <div class="merchant-content-wrap hidden" id="content-merchants">
+        <div class="panel-header">
+          <div>
+            <span class="panel-tag">System Administration</span>
+            <h2>Merchant Accounts &amp; Partner Management</h2>
+            <p class="panel-subtitle">Manage registered Ethiopian stores, monitor processing status, issue API credentials, or suspend access.</p>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="btn-open-add-merchant">
+              ➕ Onboard New Merchant
+            </button>
+            <button type="button" class="btn btn-outline-sm" id="btn-refresh-merchants">
+              ↻ Refresh
+            </button>
+          </div>
+        </div>
+
+        <!-- Merchant Summary Cards -->
+        <div class="merchant-stats-grid">
+          <div class="merchant-stat-card">
+            <div class="mstat-header">
+              <span class="mstat-label">Total Registered Stores</span>
+              <span class="mstat-pill">System</span>
+            </div>
+            <div class="mstat-value" id="card-total-merchants">0</div>
+            <div class="mstat-caption">Registered Ethiopian businesses</div>
+          </div>
+
+          <div class="merchant-stat-card">
+            <div class="mstat-header">
+              <span class="mstat-label">Active Processing Stores</span>
+              <span class="mstat-pill live">Live</span>
+            </div>
+            <div class="mstat-value success" id="card-active-merchants">0</div>
+            <div class="mstat-caption">Authorized to collect ETB</div>
+          </div>
+
+          <div class="merchant-stat-card">
+            <div class="mstat-header">
+              <span class="mstat-label">Platform Gross Volume</span>
+              <span class="mstat-pill highlight">ETB</span>
+            </div>
+            <div class="mstat-value highlight" id="card-platform-volume">0 ETB</div>
+            <div class="mstat-caption">Aggregated across all stores</div>
+          </div>
+        </div>
+
+        <!-- Merchants Table Card -->
+        <div class="ledger-table-card">
+          <div class="table-responsive">
+            <table class="data-table" id="merchants-data-table">
+              <thead>
+                <tr>
+                  <th>Business Name</th>
+                  <th>Contact Person</th>
+                  <th>Login Email</th>
+                  <th>Role</th>
+                  <th>API Identifier</th>
+                  <th>Status</th>
+                  <th>Registered</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="merchants-table-body">
+                <tr>
+                  <td colspan="8" class="table-empty">Loading merchant partners...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="merchants-table-count">Showing 0 merchants</span>
+            <span class="table-hint">As System Owner, you have full control over merchant activation, key generation, and transaction monitoring.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 7: API Reference & Architecture (Public)                               -->
+    <!-- ========================================================================= -->
+    <section class="tab-panel" id="tab-api-specs">
+      <div class="panel-header">
+        <div>
+          <span class="panel-tag">Documentation</span>
+          <h2>Yes Pay Ethiopian Integration Specifications</h2>
+          <p class="panel-subtitle">Complete technical reference based on official Yes Pay specifications.</p>
+        </div>
+      </div>
+
+      <div class="specs-grid">
+        <div class="spec-card">
+          <h3>1. Supported ETB Payment Systems</h3>
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Payment System</th>
+                <th>System ID</th>
+                <th>Phone Pattern</th>
+                <th>Response Highlights</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Telebirr</strong></td>
+                <td><code>telebirr_fast_p2p</code></td>
+                <td><code>^2519[0-9]{8}$</code></td>
+                <td><code>receiver_phone_number</code></td>
+              </tr>
+              <tr>
+                <td><strong>CBE Birr</strong></td>
+                <td><code>cbebirr_p2p</code></td>
+                <td><code>^251[0-9]{9}$</code></td>
+                <td><code>phone_number</code>, <code>paymentpage_url</code> (USSD), <code>qr_code</code></td>
+              </tr>
+              <tr>
+                <td><strong>ETB Fast</strong></td>
+                <td><code>etb_fast</code></td>
+                <td>Bank Account</td>
+                <td><code>paymentpage_url</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="spec-card">
+          <h3>2. Cryptographic Postback Signature</h3>
+          <p class="spec-text">Webhooks include a signature verifying origin from Yes Pay without payload tampering:</p>
+          <pre class="code-snippet"><code>$signature = sha1($access_key . $private_key . md5(json_encode($transactions)));</code></pre>
+          <p class="spec-text">Expected merchant HTTP 200 response:</p>
+          <pre class="code-snippet"><code>{
+  "status": "OK"
+}</code></pre>
+        </div>
+
+        <div class="spec-card">
+          <h3>3. Node.js SDK Usage Example</h3>
+          <pre class="code-snippet"><code>import { YesPayClient } from './apay/client.js';
+
+const yespay = new YesPayClient({
+  apiKey: process.env.YESPAY_API_KEY || process.env.APAY_API_KEY,
+  projectId: Number(process.env.YESPAY_PROJECT_ID || process.env.APAY_PROJECT_ID),
+  accessKey: process.env.YESPAY_ACCESS_KEY || process.env.APAY_ACCESS_KEY,
+  privateKey: process.env.YESPAY_PRIVATE_KEY || process.env.APAY_PRIVATE_KEY
+});
+
+// Create CBE Birr Deposit
+const deposit = await yespay.createDeposit({
+  amount: 500, // ETB integer
+  currency: 'ETB',
+  payment_system: 'cbebirr_p2p',
+  custom_user_id: 'user_123',
+  data: { phone_number: '251912345678' }
+});
+
+console.log('Order:', deposit.order_id);
+console.log('USSD:', deposit.data.paymentpage_url);</code></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODALS                                                                    -->
+  <!-- ========================================================================= -->
+
+  <!-- Modal: Merchant Login -->
+  <div class="modal-overlay hidden" id="modal-login" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="btn-close-login" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <div class="modal-icon-badge">🔐</div>
+        <h2 id="login-modal-title">Yes Pay Portal Login</h2>
+        <p class="modal-subtitle">Sign in as System Owner to manage all merchants, or as a Merchant to manage your store ledger and receiver wallets.</p>
+      </div>
+
+      <div class="modal-body">
+        <!-- Quick Role Demo Selector -->
+        <div class="demo-fill-container">
+          <div class="demo-fill-title">Quick Demo Login:</div>
+          <div class="demo-fill-grid">
+            <button type="button" class="btn-demo-role" id="btn-fill-admin">
+              <div class="demo-role-head">
+                <span class="demo-role-icon">👑</span>
+                <span class="demo-role-name">System Owner (Admin)</span>
+              </div>
+              <span class="demo-role-desc">Manages merchants, views all platform transactions</span>
+              <code class="demo-role-acc">admin@yespay.et / admin123</code>
+            </button>
+            <button type="button" class="btn-demo-role" id="btn-fill-merchant">
+              <div class="demo-role-head">
+                <span class="demo-role-icon">🏬</span>
+                <span class="demo-role-name">Merchant Store (Lucy Coffee)</span>
+              </div>
+              <span class="demo-role-desc">Store dashboard, own transactions &amp; receiver settings</span>
+              <code class="demo-role-acc">merchant@yespay.et / merchant123</code>
+            </button>
+          </div>
+        </div>
+
+        <form id="merchant-login-form">
+          <div class="form-group">
+            <label class="form-label" for="login-email">Account Email</label>
+            <input type="email" id="login-email" name="email" value="admin@yespay.et" required class="form-input" placeholder="admin@yespay.et" autocomplete="email" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Password</label>
+            <input type="password" id="login-password" name="password" value="admin123" required class="form-input" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+
+          <div class="login-alert-error hidden" id="login-error-box"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-submit-login">
+            <span class="btn-text">Sign In to Yes Pay</span>
+            <span class="btn-spinner hidden"></span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Transaction Details -->
+  <div class="modal-overlay hidden" id="modal-tx-detail" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+    <div class="modal-dialog modal-lg">
+      <button type="button" class="modal-close" id="btn-close-tx-modal" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <div class="tx-modal-headline">
+          <h2 id="tx-modal-title">Transaction Details</h2>
+          <span class="tx-status-pill" id="tx-modal-status-badge">Pending</span>
+        </div>
+        <p class="modal-subtitle">Order ID: <code id="tx-modal-order-id">-</code></p>
+      </div>
+
+      <div class="modal-body">
+        <div class="tx-detail-grid">
+          <div class="detail-item">
+            <span class="detail-label">Amount</span>
+            <span class="detail-value highlight" id="tx-modal-amount">0 ETB</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Payment Rail</span>
+            <span class="detail-value" id="tx-modal-system">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Transaction Type</span>
+            <span class="detail-value" id="tx-modal-type">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Customer Phone</span>
+            <span class="detail-value" id="tx-modal-customer-phone">-</span>
+          </div>
+          <div class="detail-item highlight-receiver">
+            <span class="detail-label">Merchant Receiver Phone / Wallet</span>
+            <span class="detail-value receiver-strong" id="tx-modal-receiver-phone">-</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Created At</span>
+            <span class="detail-value" id="tx-modal-created">-</span>
+          </div>
+        </div>
+
+        <!-- CBE Birr USSD / QR view if applicable -->
+        <div class="tx-modal-payment-method-box hidden" id="tx-modal-cbe-box">
+          <div class="method-subhead">CBE Birr Payment Rails:</div>
+          <div class="cbe-preview-row">
+            <div class="ussd-detail">
+              <span>USSD Dial String:</span>
+              <code id="tx-modal-ussd-str">*847#</code>
+            </div>
+            <div class="qr-detail hidden" id="tx-modal-qr-wrap">
+              <img id="tx-modal-qr-img" src="" alt="Payment QR Code" width="100" height="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulation quick actions inside modal (Merchant Testing) -->
+        <div class="modal-sim-bar hidden" id="tx-modal-sim-bar">
+          <span class="sim-title">Sandbox Simulator:</span>
+          <div class="sim-actions">
+            <button type="button" class="btn btn-sm btn-success" id="btn-modal-sim-success">Simulate Payment Success</button>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-modal-sim-fail">Simulate Payment Failed</button>
+          </div>
+        </div>
+
+        <!-- Webhook history -->
+        <div class="modal-webhook-section">
+          <h4>Postback Webhook Delivery History</h4>
+          <div class="modal-webhook-list" id="tx-modal-webhook-list">
+            <p class="text-muted">No webhook received for this order yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-sm" id="btn-modal-copy-json">Copy Raw JSON</button>
+        <button type="button" class="btn btn-outline-sm" id="btn-modal-close-foot">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Merchant Store (Admin Only) -->
+  <div class="modal-overlay hidden" id="modal-add-merchant" role="dialog" aria-modal="true" aria-labelledby="add-merchant-modal-title">
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="btn-close-add-merchant" aria-label="Close modal">&times;</button>
+      <div class="modal-header">
+        <div class="modal-icon-badge">🏬</div>
+        <h2 id="add-merchant-modal-title">Onboard New Merchant Store</h2>
+        <p class="modal-subtitle">Register a new Ethiopian business partner. Instantly generates API credentials and access in SQLite.</p>
+      </div>
+
+      <div class="modal-body">
+        <form id="merchant-add-form">
+          <div class="form-group">
+            <label class="form-label" for="new-merchant-business">Business / Brand Name</label>
+            <input type="text" id="new-merchant-business" name="merchant_name" placeholder="e.g. Bole Fashion Hub" required class="form-input" />
+            <span class="input-hint">Trade brand name shown to customers and on transaction receipts.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-merchant-name">Owner / Contact Person</label>
+            <input type="text" id="new-merchant-name" name="name" placeholder="e.g. Dawit Haile" required class="form-input" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-merchant-email">Merchant Login Email</label>
+            <input type="email" id="new-merchant-email" name="email" placeholder="e.g. dawit@bolefashion.et" required class="form-input" autocomplete="email" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-merchant-password">Initial Password</label>
+            <input type="password" id="new-merchant-password" name="password" value="merchant123" required class="form-input" autocomplete="new-password" />
+            <span class="input-hint">Initial password for merchant login. Default: <code>merchant123</code></span>
+          </div>
+
+          <div class="login-alert-error hidden" id="add-merchant-error-box"></div>
+
+          <button type="submit" class="btn btn-primary btn-block" id="btn-submit-add-merchant">
+            <span class="btn-text">Register &amp; Provision Store</span>
+            <span class="btn-spinner hidden"></span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
